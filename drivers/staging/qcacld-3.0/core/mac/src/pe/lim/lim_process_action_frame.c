@@ -35,6 +35,7 @@
 #include "utils_api.h"
 #include "lim_types.h"
 #include "lim_utils.h"
+#include "lim_ibss_peer_mgmt.h"
 #include "lim_assoc_utils.h"
 #include "lim_security_utils.h"
 #include "lim_ser_des_utils.h"
@@ -2041,6 +2042,10 @@ void lim_process_action_frame(struct mac_context *mac_ctx,
 					   "awdl-rx: vendor action from " QDF_MAC_ADDR_STR " session %d len %u",
 					   QDF_MAC_ADDR_ARRAY(mac_hdr->sa),
 					   session->smeSessionId, frame_len);
+			if (!qdf_mem_cmp(mac_hdr->bssId, session->bssId,
+					 sizeof(tSirMacAddr)))
+				lim_ibss_awdl_peer_add(mac_ctx, mac_hdr->sa,
+						       session);
 			lim_send_sme_mgmt_frame_ind(mac_ctx,
 					mac_hdr->fc.subType,
 					(uint8_t *) mac_hdr,

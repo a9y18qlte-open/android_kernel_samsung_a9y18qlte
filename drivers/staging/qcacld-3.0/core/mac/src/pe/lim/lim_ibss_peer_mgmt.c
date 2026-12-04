@@ -1537,6 +1537,43 @@ lim_ibss_coalesce(struct mac_context *mac,
 	return QDF_STATUS_SUCCESS;
 } /*** end lim_handle_ibs_scoalescing() ***/
 
+void lim_ibss_awdl_peer_add(struct mac_context *mac, tSirMacAddr sa,
+			    struct pe_session *pe_session)
+{
+	static const uint8_t rates[] = { 0x8c, 0x12, 0x98, 0x24, 0xb0, 0x48,
+					 0x60, 0x6c };
+	tpSchBeaconStruct bcn;
+	tSirMacMgmtHdr hdr;
+	QDF_STATUS status;
+
+	if (!LIM_IS_IBSS_ROLE(pe_session) || ibss_peer_find(mac, sa))
+		return;
+
+	bcn = qdf_mem_malloc(sizeof(*bcn));
+	if (!bcn)
+		return;
+
+	bcn->capabilityInfo.ibss = 1;
+	bcn->capabilityInfo.shortSlotTime = 1;
+	bcn->suppRatesPresent = 1;
+	bcn->supportedRates.numRates = sizeof(rates);
+	qdf_mem_copy(bcn->supportedRates.rate, rates, sizeof(rates));
+	bcn->wmeInfoPresent = 1;
+	bcn->HTCaps.present = 1;
+	bcn->HTCaps.shortGI20MHz = 1;
+	bcn->HTCaps.maxRxAMPDUFactor = 3;
+	bcn->HTCaps.supportedMCSSet[0] = 0xff;
+
+	qdf_mem_zero(&hdr, sizeof(hdr));
+	qdf_mem_copy(hdr.sa, sa, sizeof(tSirMacAddr));
+	qdf_mem_copy(hdr.bssId, pe_session->bssId, sizeof(tSirMacAddr));
+
+	status = lim_ibss_coalesce(mac, &hdr, bcn, NULL, 0, 0, pe_session);
+	pe_err("awdl-peer: add " QDF_MAC_ADDR_STR " status %d peers %d",
+	       QDF_MAC_ADDR_ARRAY(sa), status, mac->lim.gLimNumIbssPeers);
+	qdf_mem_free(bcn);
+}
+
 /**
  * lim_ibss_heart_beat_handle() - handle IBSS hearbeat failure
  *

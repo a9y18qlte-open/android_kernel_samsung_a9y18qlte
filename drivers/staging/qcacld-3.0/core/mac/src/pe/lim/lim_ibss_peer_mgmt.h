@@ -90,6 +90,8 @@ void lim_process_ibss_del_sta_rsp(struct mac_context *mac_ctx,
 	struct scheduler_msg *lim_msg,
 	struct pe_session *pe_session);
 tLimIbssPeerNode *lim_ibss_peer_find(struct mac_context *mac, tSirMacAddr macAddr);
+void lim_ibss_awdl_peer_add(struct mac_context *mac, tSirMacAddr sa,
+			    struct pe_session *pe_session);
 void lim_ibss_del_bss_rsp(struct mac_context *, void *, struct pe_session *);
 void lim_ibss_del_bss_rsp_when_coalescing(struct mac_context *, void *, struct pe_session *);
 void lim_ibss_add_bss_rsp_when_coalescing(struct mac_context *mac, void *msg,
