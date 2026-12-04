@@ -2500,6 +2500,8 @@ static int __hdd_mon_open(struct net_device *dev)
 						 PLD_BUS_WIDTH_VERY_HIGH);
 		pld_request_bus_bandwidth(hdd_ctx->parent_dev,
 					  PLD_BUS_WIDTH_VERY_HIGH);
+		netif_carrier_on(dev);
+		netif_tx_start_all_queues(dev);
 	}
 
 	return ret;
