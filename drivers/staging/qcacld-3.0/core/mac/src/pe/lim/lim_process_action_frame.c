@@ -1809,6 +1809,7 @@ void lim_process_action_frame(struct mac_context *mac_ctx,
 	uint32_t frame_len = WMA_GET_RX_PAYLOAD_LEN(rx_pkt_info);
 	tpSirMacVendorSpecificFrameHdr vendor_specific;
 	uint8_t oui[] = { 0x00, 0x00, 0xf0 };
+	uint8_t apple_oui[] = { 0x00, 0x17, 0xf2 };
 	uint8_t dpp_oui[] = { 0x50, 0x6F, 0x9A, 0x1A };
 	tpSirMacVendorSpecificPublicActionFrameHdr pub_action;
 
@@ -2035,6 +2036,24 @@ void lim_process_action_frame(struct mac_context *mac_ctx,
 			return;
 		}
 
+		if (!qdf_mem_cmp(vendor_specific->Oui, apple_oui, 3)) {
+			QDF_TRACE_ERROR_RL(QDF_MODULE_ID_PE,
+					   "awdl-rx: vendor action from " QDF_MAC_ADDR_STR " session %d len %u",
+					   QDF_MAC_ADDR_ARRAY(mac_hdr->sa),
+					   session->smeSessionId, frame_len);
+			lim_send_sme_mgmt_frame_ind(mac_ctx,
+					mac_hdr->fc.subType,
+					(uint8_t *) mac_hdr,
+					frame_len +
+					sizeof(tSirMacMgmtHdr),
+					session->smeSessionId,
+					WMA_GET_RX_CH(rx_pkt_info),
+					session,
+					WMA_GET_RX_RSSI_NORMALIZED(
+					rx_pkt_info), RXMGMT_FLAG_NONE);
+			break;
+		}
+
 		/* Check if it is a vendor specific action frame. */
 		if (LIM_IS_STA_ROLE(session) &&
 		    (!qdf_mem_cmp(session->self_mac_addr,
@@ -2254,6 +2273,7 @@ void lim_process_action_frame_no_session(struct mac_context *mac, uint8_t *pBd)
 	uint32_t frame_len = WMA_GET_RX_PAYLOAD_LEN(pBd);
 	uint8_t *pBody = WMA_GET_RX_MPDU_DATA(pBd);
 	uint8_t dpp_oui[] = { 0x50, 0x6F, 0x9A, 0x1A };
+	uint8_t apple_oui[] = { 0x00, 0x17, 0xf2 };
 	tpSirMacActionFrameHdr action_hdr = (tpSirMacActionFrameHdr) pBody;
 	tpSirMacVendorSpecificPublicActionFrameHdr vendor_specific;
 
@@ -2311,6 +2331,23 @@ void lim_process_action_frame_no_session(struct mac_context *mac, uint8_t *pBd)
 			pe_warn("Unhandled public action frame: %x",
 				       action_hdr->actionID);
 			break;
+		}
+		break;
+	case SIR_MAC_ACTION_VENDOR_SPECIFIC_CATEGORY:
+		if (frame_len >= sizeof(tSirMacVendorSpecificFrameHdr) &&
+		    !qdf_mem_cmp(((tpSirMacVendorSpecificFrameHdr)
+				  action_hdr)->Oui, apple_oui, 3)) {
+			QDF_TRACE_ERROR_RL(QDF_MODULE_ID_PE,
+					   "awdl-rx: vendor action (no session) from " QDF_MAC_ADDR_STR " len %u",
+					   QDF_MAC_ADDR_ARRAY(mac_hdr->sa),
+					   frame_len);
+			lim_send_sme_mgmt_frame_ind(mac,
+					mac_hdr->fc.subType,
+					(uint8_t *) mac_hdr,
+					frame_len + sizeof(tSirMacMgmtHdr), 0,
+					WMA_GET_RX_CH(pBd), NULL,
+					WMA_GET_RX_RSSI_NORMALIZED(pBd),
+					RXMGMT_FLAG_NONE);
 		}
 		break;
 	default:
