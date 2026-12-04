@@ -621,6 +621,8 @@ static inline bool hdd_is_tx_allowed(struct sk_buff *skb, uint8_t peer_id)
 	}
 
 	peer_state = cdp_peer_state_get(soc, peer);
+	if (peer_state != OL_TXRX_PEER_STATE_AUTH && printk_ratelimit())
+		pr_err("awdl-drop: sta %d peer state %d\n", peer_id, peer_state);
 	if (likely(OL_TXRX_PEER_STATE_AUTH == peer_state))
 		return true;
 	if (OL_TXRX_PEER_STATE_CONN == peer_state &&
@@ -967,6 +969,8 @@ static void __hdd_hard_start_xmit(struct sk_buff *skb,
 
 	hdd_get_transmit_sta_id(adapter, skb, &STAId);
 	if (STAId >= WLAN_MAX_STA_COUNT) {
+		if (adapter->device_mode == QDF_IBSS_MODE && printk_ratelimit())
+			pr_err("awdl-drop: no sta for %pM\n", skb->data);
 		QDF_TRACE(QDF_MODULE_ID_HDD_DATA, QDF_TRACE_LEVEL_INFO_HIGH,
 			  "Invalid station id, transmit operation suspended");
 		goto drop_pkt;
@@ -1095,6 +1099,9 @@ static void __hdd_hard_start_xmit(struct sk_buff *skb,
 			QDF_TX));
 
 	if (!hdd_is_tx_allowed(skb, STAId)) {
+		if (adapter->device_mode == QDF_IBSS_MODE && printk_ratelimit())
+			pr_err("awdl-drop: tx not allowed sta %d da %pM\n",
+			       STAId, skb->data);
 		QDF_TRACE(QDF_MODULE_ID_HDD_DATA, QDF_TRACE_LEVEL_INFO_HIGH,
 			  FL("Tx not allowed for sta_id: %d"), STAId);
 		++adapter->hdd_stats.tx_rx_stats.tx_dropped_ac[ac];
@@ -1124,6 +1131,8 @@ static void __hdd_hard_start_xmit(struct sk_buff *skb,
 
 	if (adapter->tx_fn(adapter->txrx_vdev,
 		 (qdf_nbuf_t)skb) != NULL) {
+		if (adapter->device_mode == QDF_IBSS_MODE && printk_ratelimit())
+			pr_err("awdl-drop: txrx rejected sta %d\n", STAId);
 		QDF_TRACE(QDF_MODULE_ID_HDD_DATA, QDF_TRACE_LEVEL_INFO_HIGH,
 			  "%s: Failed to send packet to txrx for sta_id: %d",
 			  __func__, STAId);
