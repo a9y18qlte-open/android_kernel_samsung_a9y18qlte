@@ -704,6 +704,26 @@ ol_rx_indication_handler(ol_txrx_pdev_handle pdev,
 				rx_mpdu_desc =
 					htt_rx_mpdu_desc_list_next(htt_pdev,
 								   rx_ind_msg);
+				if (!peer && msdu) {
+					static const uint8_t awdl_bssid[] = {
+						0x00, 0x25, 0x00, 0xff, 0x94, 0x73 };
+					uint8_t *d = qdf_nbuf_data(msdu);
+					uint32_t l = qdf_nbuf_len(msdu);
+					uint32_t j;
+
+					for (j = 0; j + 6 <= l && j < 48; j++)
+						if (!memcmp(d + j, awdl_bssid, 6))
+							break;
+					if (printk_ratelimit()) {
+						pr_err("awdl-data: no peer, status %d peer_id %u len %u bssid@%d\n",
+						       status, peer_id, l,
+						       (j + 6 <= l && j < 48) ? (int)j : -1);
+						print_hex_dump(KERN_ERR, "awdl-data: ",
+							       DUMP_PREFIX_OFFSET, 16, 1,
+							       d, min_t(uint32_t, l, 80),
+							       false);
+					}
+				}
 				OL_RX_ERR_STATISTICS_2(pdev, vdev, peer,
 						       rx_mpdu_desc, msdu,
 						       status);
