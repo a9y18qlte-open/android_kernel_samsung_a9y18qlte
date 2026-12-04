@@ -3389,6 +3389,10 @@ static int wma_process_mgmt_tx_completion(tp_wma_handle wma_handle,
 	}
 
 	buf = mgmt_txrx_get_nbuf(pdev, desc_id);
+	if (printk_ratelimit())
+		pr_err("awdl-txc: vdev %d desc %u status %u %s len %d\n",
+		       mgmt_txrx_get_vdev_id(pdev, desc_id), desc_id, status,
+		       wma_get_status_str(status), buf ? (int)qdf_nbuf_len(buf) : -1);
 
 
 	if (buf)
