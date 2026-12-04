@@ -540,6 +540,11 @@ ol_rx_indication_handler(ol_txrx_pdev_handle pdev,
 			ol_rx_ocb_update_peer(pdev, rx_ind_msg, peer);
 	}
 
+	if ((!peer || vdev->opmode == wlan_op_mode_ibss) && printk_ratelimit())
+		pr_err("awdl-ind: peer_id %u peer %pM vdev %d tid %u ranges %d\n",
+		       peer_id, peer ? peer->mac_addr.raw : NULL,
+		       vdev ? vdev->vdev_id : -1, tid, num_mpdu_ranges);
+
 	TXRX_STATS_INCR(pdev, priv.rx.normal.ppdus);
 
 	OL_RX_REORDER_TIMEOUT_MUTEX_LOCK(pdev);
@@ -1586,6 +1591,17 @@ ol_rx_in_order_indication_handler(ol_txrx_pdev_handle pdev,
 	 * if this is an offload indication, peer id is carried in the
 	 * rx buffer
 	 */
+	if ((!peer || peer->vdev->opmode == wlan_op_mode_ibss) &&
+	    printk_ratelimit()) {
+		pr_err("awdl-ord: peer_id %u peer %pM tid %u msdus %u off %u len %u\n",
+		       peer_id, peer ? peer->mac_addr.raw : NULL, tid,
+		       msdu_count, is_offload, qdf_nbuf_len(head_msdu));
+		print_hex_dump(KERN_ERR, "awdl-ord: ", DUMP_PREFIX_OFFSET, 16,
+			       1, qdf_nbuf_data(head_msdu),
+			       min_t(uint32_t, 64, qdf_nbuf_len(head_msdu)),
+			       false);
+	}
+
 	if (peer) {
 		vdev = peer->vdev;
 	} else {
