@@ -1537,17 +1537,26 @@ lim_ibss_coalesce(struct mac_context *mac,
 	return QDF_STATUS_SUCCESS;
 } /*** end lim_handle_ibs_scoalescing() ***/
 
-void lim_ibss_awdl_peer_add(struct mac_context *mac, tSirMacAddr sa,
-			    struct pe_session *pe_session)
+void lim_ibss_awdl_peer_add(struct mac_context *mac, tpSirMacMgmtHdr mh)
 {
 	static const uint8_t rates[] = { 0x8c, 0x12, 0x98, 0x24, 0xb0, 0x48,
 					 0x60, 0x6c };
 	tpSchBeaconStruct bcn;
 	tSirMacMgmtHdr hdr;
+	struct pe_session *pe_session;
 	QDF_STATUS status;
+	uint8_t sid;
 
-	if (!LIM_IS_IBSS_ROLE(pe_session) || ibss_peer_find(mac, sa))
+	if (ibss_peer_find(mac, mh->sa))
 		return;
+	pe_session = pe_find_session_by_bssid(mac, mh->bssId, &sid);
+	if (!pe_session || !LIM_IS_IBSS_ROLE(pe_session)) {
+		QDF_TRACE_ERROR_RL(QDF_MODULE_ID_PE,
+				   "awdl-peer: no ibss session for " QDF_MAC_ADDR_STR " (%pK role %d)",
+				   QDF_MAC_ADDR_ARRAY(mh->bssId), pe_session,
+				   pe_session ? GET_LIM_SYSTEM_ROLE(pe_session) : -1);
+		return;
+	}
 
 	bcn = qdf_mem_malloc(sizeof(*bcn));
 	if (!bcn)
@@ -1565,12 +1574,12 @@ void lim_ibss_awdl_peer_add(struct mac_context *mac, tSirMacAddr sa,
 	bcn->HTCaps.supportedMCSSet[0] = 0xff;
 
 	qdf_mem_zero(&hdr, sizeof(hdr));
-	qdf_mem_copy(hdr.sa, sa, sizeof(tSirMacAddr));
+	qdf_mem_copy(hdr.sa, mh->sa, sizeof(tSirMacAddr));
 	qdf_mem_copy(hdr.bssId, pe_session->bssId, sizeof(tSirMacAddr));
 
 	status = lim_ibss_coalesce(mac, &hdr, bcn, NULL, 0, 0, pe_session);
 	pe_err("awdl-peer: add " QDF_MAC_ADDR_STR " status %d peers %d",
-	       QDF_MAC_ADDR_ARRAY(sa), status, mac->lim.gLimNumIbssPeers);
+	       QDF_MAC_ADDR_ARRAY(mh->sa), status, mac->lim.gLimNumIbssPeers);
 	qdf_mem_free(bcn);
 }
 

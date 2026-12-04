@@ -2042,10 +2042,7 @@ void lim_process_action_frame(struct mac_context *mac_ctx,
 					   "awdl-rx: vendor action from " QDF_MAC_ADDR_STR " session %d len %u",
 					   QDF_MAC_ADDR_ARRAY(mac_hdr->sa),
 					   session->smeSessionId, frame_len);
-			if (!qdf_mem_cmp(mac_hdr->bssId, session->bssId,
-					 sizeof(tSirMacAddr)))
-				lim_ibss_awdl_peer_add(mac_ctx, mac_hdr->sa,
-						       session);
+			lim_ibss_awdl_peer_add(mac_ctx, mac_hdr);
 			lim_send_sme_mgmt_frame_ind(mac_ctx,
 					mac_hdr->fc.subType,
 					(uint8_t *) mac_hdr,
@@ -2346,6 +2343,7 @@ void lim_process_action_frame_no_session(struct mac_context *mac, uint8_t *pBd)
 					   "awdl-rx: vendor action (no session) from " QDF_MAC_ADDR_STR " len %u",
 					   QDF_MAC_ADDR_ARRAY(mac_hdr->sa),
 					   frame_len);
+			lim_ibss_awdl_peer_add(mac, mac_hdr);
 			lim_send_sme_mgmt_frame_ind(mac,
 					mac_hdr->fc.subType,
 					(uint8_t *) mac_hdr,
