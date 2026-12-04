@@ -1005,6 +1005,14 @@ ol_tx_completion_handler(ol_txrx_pdev_handle pdev,
 		ol_tx_desc_update_comp_ts(tx_desc);
 		tx_desc->status = status;
 		netbuf = tx_desc->netbuf;
+		if (tx_desc->vdev &&
+		    tx_desc->vdev->opmode == wlan_op_mode_ibss && netbuf &&
+		    printk_ratelimit())
+			pr_err("awdl-dtx: status %d len %u da %pM et %02x%02x\n",
+			       status, qdf_nbuf_len(netbuf),
+			       qdf_nbuf_data(netbuf),
+			       qdf_nbuf_data(netbuf)[12],
+			       qdf_nbuf_data(netbuf)[13]);
 
 		if (txtstamp64_list) {
 			tx_tsf64 =
