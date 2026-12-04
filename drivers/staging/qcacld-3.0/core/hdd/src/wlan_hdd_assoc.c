@@ -4004,9 +4004,6 @@ roam_roam_connect_status_update_handler(struct hdd_adapter *adapter,
 			hdd_err("Cannot register STA for IBSS. qdf_status: %d [%08X]",
 				qdf_status, qdf_status);
 		}
-		pr_err("awdl-newpeer: " QDF_MAC_ADDR_STR " sta %d reg %d auth %d\n",
-		       QDF_MAC_ADDR_ARRAY(roam_info->peerMac.bytes),
-		       roam_info->staId, qdf_status, roam_info->fAuthRequired);
 		sta_ctx->ibss_sta_generation++;
 		stainfo = qdf_mem_malloc(sizeof(*stainfo));
 		if (!stainfo)
