@@ -385,6 +385,7 @@ int wma_peer_sta_kickout_event_handler(void *handle, uint8_t *event,
 
 	switch (kickout_event->reason) {
 	case WMI_PEER_STA_KICKOUT_REASON_IBSS_DISCONNECT:
+		goto exit_handler;
 		inactivity = qdf_mem_malloc(sizeof(*inactivity));
 		if (!inactivity) {
 			WMA_LOGE("QDF MEM Alloc Failed for tSirIbssPeerInactivity");
@@ -2296,7 +2297,7 @@ static uint16_t wma_calc_ibss_heart_beat_timer(int16_t peer_num)
 	if (peer_num < 1 || peer_num > MAX_PEERS)
 		return 0;
 
-	return heart_beat_timer[peer_num - 1];
+	return heart_beat_timer[peer_num - 1] ? 600 : 0;
 }
 
 /**
