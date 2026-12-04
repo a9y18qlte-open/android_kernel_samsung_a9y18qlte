@@ -169,6 +169,7 @@
 #include <wlan_hdd_spectralscan.h>
 #include "wlan_green_ap_ucfg_api.h"
 #include <wlan_p2p_ucfg_api.h>
+#include <asm/unaligned.h>
 #include <wlan_interop_issues_ap_ucfg_api.h>
 #include <target_type.h>
 #include <wlan_hdd_debugfs_coex.h>
@@ -4569,11 +4570,73 @@ static const struct net_device_ops wlan_drv_ops = {
 };
 
 #ifdef FEATURE_MONITOR_MODE_SUPPORT
+static netdev_tx_t hdd_mon_hard_start_xmit(struct sk_buff *skb,
+					   struct net_device *dev)
+{
+	struct hdd_adapter *adapter = WLAN_HDD_GET_PRIV_PTR(dev);
+	struct hdd_context *hdd_ctx = WLAN_HDD_GET_CTX(adapter);
+	struct p2p_mgmt_tx mgmt = {0};
+	uint64_t cookie = 0;
+	QDF_STATUS status;
+	uint16_t rt_len = 0;
+	uint8_t *frm;
+	uint32_t len;
+
+	if (!hdd_ctx || !hdd_ctx->psoc)
+		goto drop;
+
+	if (skb->len >= 8 && skb->data[0] == 0)
+		rt_len = get_unaligned_le16(skb->data + 2);
+	if (rt_len > skb->len || skb->len - rt_len < 24)
+		goto drop;
+
+	frm = skb->data + rt_len;
+	len = skb->len - rt_len;
+
+	if (((frm[0] >> 2) & 0x3) != 0) {
+		hdd_err_rl("awdl-tx: drop non-mgmt fc=0x%02x%02x len=%u",
+			   frm[0], frm[1], len);
+		goto drop;
+	}
+
+	if (qdf_mem_cmp(frm + 10, adapter->mac_addr.bytes, QDF_MAC_ADDR_SIZE))
+		qdf_mem_copy(frm + 10, adapter->mac_addr.bytes,
+			     QDF_MAC_ADDR_SIZE);
+
+	mgmt.vdev_id = adapter->vdev_id;
+	mgmt.chan = adapter->mon_chan;
+	mgmt.wait = 0;
+	mgmt.len = len;
+	mgmt.no_cck = 1;
+	mgmt.dont_wait_for_ack = 0;
+	mgmt.off_chan = 0;
+	mgmt.buf = frm;
+
+	status = ucfg_p2p_mgmt_tx(hdd_ctx->psoc, &mgmt, &cookie);
+	hdd_err_rl("awdl-tx: vdev %u chan %u fc=0x%02x%02x len %u status %d cookie %llu",
+		   adapter->vdev_id, adapter->mon_chan, frm[0], frm[1], len,
+		   status, cookie);
+	if (QDF_IS_STATUS_SUCCESS(status)) {
+		adapter->stats.tx_packets++;
+		adapter->stats.tx_bytes += len;
+	} else {
+		adapter->stats.tx_errors++;
+	}
+	kfree_skb(skb);
+	return NETDEV_TX_OK;
+
+drop:
+	adapter->stats.tx_dropped++;
+	kfree_skb(skb);
+	return NETDEV_TX_OK;
+}
+
 /* Monitor mode net_device_ops, doesnot Tx and most of operations. */
 static const struct net_device_ops wlan_mon_drv_ops = {
 	.ndo_open = hdd_mon_open,
 	.ndo_stop = hdd_stop,
 	.ndo_get_stats = hdd_get_stats,
+	.ndo_start_xmit = hdd_mon_hard_start_xmit,
 };
 
 #ifdef WLAN_FEATURE_TSF_PTP
