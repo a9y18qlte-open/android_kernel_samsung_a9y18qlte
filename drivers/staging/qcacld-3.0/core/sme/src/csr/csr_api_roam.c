@@ -12752,6 +12752,7 @@ csr_roam_chk_lnk_ibss_new_peer_ind(struct mac_context *mac_ctx, tSirSmeRsp *msg_
 	qdf_copy_macaddr(&roam_info->peerMac, &pIbssPeerInd->peer_addr);
 	qdf_mem_copy(&roam_info->bssid, session->pConnectBssDesc->bssId,
 		     sizeof(struct qdf_mac_addr));
+	roam_info->staId = (uint8_t)pIbssPeerInd->staId;
 	if (pIbssPeerInd->mesgLen > sizeof(tSmeIbssPeerInd)) {
 		roam_info->pbFrames = qdf_mem_malloc((pIbssPeerInd->mesgLen -
 					sizeof(tSmeIbssPeerInd)));
