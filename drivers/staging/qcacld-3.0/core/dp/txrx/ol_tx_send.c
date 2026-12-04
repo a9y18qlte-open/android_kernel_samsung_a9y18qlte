@@ -1007,7 +1007,7 @@ ol_tx_completion_handler(ol_txrx_pdev_handle pdev,
 		netbuf = tx_desc->netbuf;
 		if (tx_desc->vdev &&
 		    tx_desc->vdev->opmode == wlan_op_mode_ibss && netbuf &&
-		    printk_ratelimit())
+		    !(qdf_nbuf_data(netbuf)[0] & 1))
 			pr_err("awdl-dtx: status %d len %u da %pM et %02x%02x\n",
 			       status, qdf_nbuf_len(netbuf),
 			       qdf_nbuf_data(netbuf),
