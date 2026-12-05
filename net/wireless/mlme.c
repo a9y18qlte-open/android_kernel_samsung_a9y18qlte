@@ -594,6 +594,11 @@ int cfg80211_mlme_mgmt_tx(struct cfg80211_registered_device *rdev,
 
 	mgmt = (const struct ieee80211_mgmt *)params->buf;
 
+	if (wdev->iftype == NL80211_IFTYPE_ADHOC &&
+	    ieee80211_is_data(mgmt->frame_control) &&
+	    ether_addr_equal(mgmt->sa, wdev_address(wdev)))
+		return rdev_mgmt_tx(rdev, wdev, params, cookie);
+
 	if (!ieee80211_is_mgmt(mgmt->frame_control) ||
 	    ieee80211_has_order(mgmt->frame_control))
 		return -EINVAL;
