@@ -123,12 +123,12 @@ struct dbmdx_platform_data {
 #if defined(CONFIG_KNOWLES_DMIC_CONTROL)
 void dbmdx_set_ldo_gpio(int num);
 #endif
-int dbmdx_get_samples(struct snd_soc_codec *codec,
+int dbmdx_get_samples(struct snd_soc_component *codec,
 	char *buffer, unsigned int samples);
-int dbmdx_codec_lock(struct snd_soc_codec *codec);
-int dbmdx_start_pcm_streaming(struct snd_soc_codec *codec,
+int dbmdx_codec_lock(struct snd_soc_component *codec);
+int dbmdx_start_pcm_streaming(struct snd_soc_component *codec,
 	struct snd_pcm_substream *substream);
-int dbmdx_stop_pcm_streaming(struct snd_soc_codec *codec);
-int dbmdx_codec_unlock(struct snd_soc_codec *codec);
+int dbmdx_stop_pcm_streaming(struct snd_soc_component *codec);
+int dbmdx_codec_unlock(struct snd_soc_component *codec);
 
 #endif

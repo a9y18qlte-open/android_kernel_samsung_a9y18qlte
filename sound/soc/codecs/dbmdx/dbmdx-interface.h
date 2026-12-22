@@ -435,7 +435,7 @@ struct dbmdx_private {
 	/* lock for private data */
 	struct mutex			p_lock;
 #ifdef CONFIG_PM_WAKELOCKS
-	struct wakeup_source		ps_nosuspend_wl;
+	struct wakeup_source		*ps_nosuspend_wl;
 #endif
 
 	enum dbmdx_firmware_active	active_fw;
