@@ -653,6 +653,35 @@ out:
 	return ret;
 }
 
+static ssize_t binder_features_read(struct file *filp, char __user *data,
+				    size_t count, loff_t *ppos)
+{
+	const char *str = "1\n";
+
+	return simple_read_from_buffer(data, count, ppos, str, 2);
+}
+
+static const struct file_operations binder_features_fops = {
+	.read = binder_features_read,
+	.llseek = default_llseek,
+};
+
+static int init_binder_features(struct super_block *sb)
+{
+	struct dentry *dentry, *dir;
+
+	dir = binderfs_create_dir(sb->s_root, "features");
+	if (IS_ERR(dir))
+		return PTR_ERR(dir);
+
+	dentry = binderfs_create_file(dir, "freeze_notification",
+				      &binder_features_fops, NULL);
+	if (IS_ERR(dentry))
+		return PTR_ERR(dentry);
+
+	return 0;
+}
+
 static int binderfs_fill_super(struct super_block *sb, void *data, int silent)
 {
 	int ret;
@@ -730,10 +759,13 @@ static int binderfs_fill_super(struct super_block *sb, void *data, int silent)
 			name++;
 	}
 
-	if (info->mount_opts.stats_mode == STATS_GLOBAL)
-		return init_binder_logs(sb);
+	if (info->mount_opts.stats_mode == STATS_GLOBAL) {
+		ret = init_binder_logs(sb);
+		if (ret)
+			return ret;
+	}
 
-	return 0;
+	return init_binder_features(sb);
 }
 
 static struct dentry *binderfs_mount(struct file_system_type *fs_type,
